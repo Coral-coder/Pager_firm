@@ -1,19 +1,7 @@
 name: Daily Packaging
 on:
-  schedule:
-    - cron: 0 2 * * *
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
   workflow_dispatch:
-  push:
-    branches:
-      - develop # Default branch, same as 'cron' above
-    paths:
-      - debian/**
-      - "*.rpkg"
-      - .github/workflows/nightly_packaging.yml
-      - .github/workflows/build_debian_src.yml
-      - .github/workflows/package_ppa.yml
-      - .github/workflows/package_obs.yml
-      - .github/workflows/hook_copr.yml
 
 permissions:
   contents: read

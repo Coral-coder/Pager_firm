@@ -1,10 +1,8 @@
 name: Welcome First-Time Contributor
 
 on:
-  issues:
-    types: opened
-  pull_request_target:
-    types: opened
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
+  workflow_dispatch:
 
 permissions: {}
 

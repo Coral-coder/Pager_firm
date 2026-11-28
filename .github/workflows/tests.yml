@@ -1,8 +1,7 @@
 name: End to end tests
 
 on:
-  schedule:
-    - cron: 0 0 * * * # Run every day at midnight
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
   workflow_dispatch: {}
 
 permissions:

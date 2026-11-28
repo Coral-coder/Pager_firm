@@ -9,8 +9,8 @@ name: Post Web Flasher Build Placeholder
 # - no PR title, branch name, or other untrusted input is used anywhere.
 
 on:
-  pull_request_target:
-    types: [opened, reopened]
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
+  workflow_dispatch:
 
 permissions:
   pull-requests: write
