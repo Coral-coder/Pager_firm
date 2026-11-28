@@ -38,8 +38,33 @@ class AudioThread : public concurrency::OSThread
   public:
     AudioThread() : OSThread("Audio") { initOutput(); }
 
+    // A media player borrows the output. System tones stay silent until it is released.
+    AudioOutputI2S *claimOutput()
+    {
+        stop();
+        mediaOwnsOutput = true;
+        audioOut->SetGain(1.0f);
+        ampEnable(true);
+        return audioOut.get();
+    }
+
+    void releaseOutput()
+    {
+        mediaOwnsOutput = false;
+        audioOut->SetGain(AUDIO_OUTPUT_GAIN);
+        ampEnable(false);
+    }
+
+    void mediaAmp(bool on)
+    {
+        if (mediaOwnsOutput)
+            ampEnable(on);
+    }
+
     void beginRttl(const void *data, uint32_t len)
     {
+        if (mediaOwnsOutput)
+            return;
         ampEnable(true);
         setCPUFast(true);
         rtttlFile = std::unique_ptr<AudioFileSourcePROGMEM>(new AudioFileSourcePROGMEM(data, len));
@@ -62,6 +87,8 @@ class AudioThread : public concurrency::OSThread
 
     void stop()
     {
+        if (mediaOwnsOutput)
+            return;
         if (i2sRtttl != nullptr) {
             i2sRtttl->stop();
             i2sRtttl = nullptr;
@@ -75,6 +102,8 @@ class AudioThread : public concurrency::OSThread
 
     void readAloud(const char *text)
     {
+        if (mediaOwnsOutput)
+            return;
         if (i2sRtttl != nullptr) {
             i2sRtttl->stop();
             i2sRtttl = nullptr;
@@ -140,6 +169,7 @@ class AudioThread : public concurrency::OSThread
         audioOut->SetGain(AUDIO_OUTPUT_GAIN);
     };
 
+    bool mediaOwnsOutput = false;
     std::unique_ptr<AudioGeneratorRTTTL> i2sRtttl = nullptr;
     std::unique_ptr<AudioOutputI2S> audioOut = nullptr;
 

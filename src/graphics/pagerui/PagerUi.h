@@ -21,6 +21,7 @@ struct Settings {
     bool rain = true;
     bool showChat = true;
     bool showNodes = true;
+    bool showPlayer = true;
     uint8_t brightness = 60; // percent
 };
 
@@ -54,6 +55,19 @@ struct Channel {
     char name[12] = "";
 };
 
+struct PlayerState {
+    int16_t track = -1; // index into the list given to onTracks; -1 when nothing is loaded
+    bool playing = false;
+    bool shuffle = false;
+    bool repeat = false;
+    uint8_t volume = 60;  // percent
+    uint8_t progress = 0; // percent of the file read so far
+    uint32_t elapsedSec = 0;
+    char format[6] = "";
+};
+
+enum class PlayerCmd : uint8_t { Play, Toggle, Next, Prev, Seek, Volume, Shuffle, Repeat, Rescan };
+
 class Host
 {
   public:
@@ -61,6 +75,8 @@ class Host
     virtual void sendText(uint32_t peer, uint8_t channel, const char *text) = 0;
     virtual void saveSettings(const Settings &settings) = 0;
     virtual void setBrightness(uint8_t percent) = 0;
+    // arg: track index for Play, seconds for Seek, percent step for Volume.
+    virtual void player(PlayerCmd cmd, int arg) = 0;
 };
 
 // Build the interface on the active LVGL screen. LVGL and its display must
@@ -72,6 +88,8 @@ void onStatus(const Status &status);
 void onText(const TextMessage &message);
 void onNodes(const NodeRow *rows, size_t count);
 void onChannels(const Channel *channels, size_t count);
+void onTracks(const char *const *names, size_t count);
+void onPlayerState(const PlayerState &state);
 
 // Pause animations while the backlight is off.
 void setActive(bool active);

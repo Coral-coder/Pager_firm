@@ -74,7 +74,7 @@ const Look MATRIX = {0x000000,
                      &pagerui_font_title_18,
                      &pagerui_font_mono_10};
 
-enum class Screen : uint8_t { Home, Chat, Nodes, Settings };
+enum class Screen : uint8_t { Home, Chat, Player, Nodes, Settings };
 enum class Focus : uint8_t { Rail, Content };
 enum class ChatMode : uint8_t { List, Thread };
 
@@ -104,10 +104,12 @@ std::vector<NodeRow> nodes;
 Screen screen = Screen::Home;
 Focus focus = Focus::Rail;
 ChatMode chatMode = ChatMode::List;
-size_t homeSel = 0, chatSel = 0, nodeSel = 0, settingSel = 0, scrollBack = 0;
+size_t homeSel = 0, chatSel = 0, nodeSel = 0, settingSel = 0, scrollBack = 0, trackSel = 0;
+std::vector<std::string> tracks;
+PlayerState player;
 std::string draft;
 
-lv_obj_t *statusBar = nullptr, *rail = nullptr, *content = nullptr, *rainObj = nullptr;
+lv_obj_t *statusBar = nullptr, *rail = nullptr, *content = nullptr, *rainObj = nullptr, *keyStrip = nullptr;
 
 lv_color_t col(uint32_t hex)
 {
@@ -165,6 +167,8 @@ bool visible(Screen s)
         return cfg.showChat;
     if (s == Screen::Nodes)
         return cfg.showNodes;
+    if (s == Screen::Player)
+        return cfg.showPlayer;
     return true;
 }
 
@@ -241,14 +245,15 @@ void renderRail()
         const char *icon;
     } items[] = {{Screen::Home, LV_SYMBOL_HOME},
                  {Screen::Chat, LV_SYMBOL_ENVELOPE},
+                 {Screen::Player, LV_SYMBOL_AUDIO},
                  {Screen::Nodes, LV_SYMBOL_LIST},
                  {Screen::Settings, LV_SYMBOL_SETTINGS}};
-    int32_t y = 6;
+    int32_t y = 4;
     for (const auto &item : items) {
         if (!visible(item.screen))
             continue;
-        lv_obj_t *b = box(rail, 34, 34);
-        lv_obj_set_pos(b, 5, y);
+        lv_obj_t *b = box(rail, 30, 30);
+        lv_obj_set_pos(b, 7, y);
         lv_obj_set_style_radius(b, look->radius, 0);
         bool selected = item.screen == screen;
         uint32_t ink = look->muted;
@@ -267,7 +272,7 @@ void renderRail()
             fill(dot, look->accent);
             lv_obj_align(dot, LV_ALIGN_TOP_RIGHT, -3, 3);
         }
-        y += 38;
+        y += 33;
     }
 }
 
@@ -308,9 +313,14 @@ lv_obj_t *card(lv_obj_t *parent, const char *title, const char *detail, const ch
     return c;
 }
 
-size_t homeCards()
+// The screens the home cards open, in the order they are drawn.
+std::vector<Screen> homeCards()
 {
-    return (cfg.showChat ? 1 : 0) + (cfg.showNodes ? 1 : 0);
+    std::vector<Screen> cards;
+    for (Screen s : {Screen::Chat, Screen::Player, Screen::Nodes})
+        if (visible(s))
+            cards.push_back(s);
+    return cards;
 }
 
 void renderHome()
@@ -355,6 +365,13 @@ void renderHome()
             card(right, latest->title.c_str(), latest->messages.back().text.c_str(), buf, homeSel == index);
         else
             card(right, "Messages", "Nothing new", "", homeSel == index);
+        index++;
+    }
+    if (cfg.showPlayer) {
+        const bool loaded = player.track >= 0 && (size_t)player.track < tracks.size();
+        card(right, loaded ? tracks[player.track].c_str() : "Player",
+             loaded ? (player.playing ? "Playing" : "Paused") : (tracks.empty() ? "No music on the SD card" : "Nothing playing"),
+             loaded ? player.format : "", homeSel == index);
         index++;
     }
     if (cfg.showNodes) {
@@ -512,7 +529,7 @@ void renderNodes()
 
 // ---------------------------------------------------------------- settings
 
-constexpr size_t SETTING_ROWS = 5;
+constexpr size_t SETTING_ROWS = 6;
 
 void renderSettings()
 {
@@ -526,10 +543,11 @@ void renderSettings()
                             {"Digital rain", cfg.rain ? "On" : "Off"},
                             {"Brightness", brightness},
                             {"Show Chat", cfg.showChat ? "On" : "Off"},
+                            {"Show Player", cfg.showPlayer ? "On" : "Off"},
                             {"Show Nodes", cfg.showNodes ? "On" : "Off"}};
     for (size_t i = 0; i < SETTING_ROWS; i++) {
-        lv_obj_t *r = row(content, CONTENT_W, 30, i == settingSel);
-        lv_obj_set_pos(r, 0, (int32_t)i * 30 + 4);
+        lv_obj_t *r = row(content, CONTENT_W, 28, i == settingSel);
+        lv_obj_set_pos(r, 0, (int32_t)i * 28 + 4);
         bool dim = i == 1 && cfg.theme != Theme::Matrix;
         lv_obj_t *name = label(r, rows[i].name, i == settingSel ? look->bold : look->body, dim ? look->muted : look->text);
         lv_obj_align(name, LV_ALIGN_LEFT_MID, 12, 0);
@@ -540,16 +558,111 @@ void renderSettings()
     lv_obj_align(hint, LV_ALIGN_BOTTOM_LEFT, 12, -8);
 }
 
+// ---------------------------------------------------------------- player
+
+constexpr int32_t STRIP_H = 30;
+
+// One cell per key of the keyboard's top row, drawn across the full width so each label sits over its key.
+void renderKeyStrip()
+{
+    keyStrip = box(lv_screen_active(), SCREEN_W, STRIP_H);
+    lv_obj_set_pos(keyStrip, 0, SCREEN_H - STRIP_H);
+    fill(keyStrip, look->bg);
+    border(keyStrip, look->line, LV_BORDER_SIDE_TOP);
+    const struct {
+        const char *key;
+        const char *action;
+        bool on;
+    } cells[10] = {{"Q", "Prev", false},           {"W", player.playing ? "Pause" : "Play", player.playing},
+                   {"E", "Next", false},           {"R", "-10s", false},
+                   {"T", "+10s", false},           {"Y", "Shuffle", player.shuffle},
+                   {"U", "Repeat", player.repeat}, {"I", "Vol-", false},
+                   {"O", "Vol+", false},           {"P", "Scan", false}};
+    for (int32_t i = 0; i < 10; i++) {
+        lv_obj_t *cell = box(keyStrip, SCREEN_W / 10, STRIP_H);
+        lv_obj_set_pos(cell, i * (SCREEN_W / 10), 0);
+        if (i)
+            border(cell, look->line, LV_BORDER_SIDE_LEFT);
+        if (cells[i].on)
+            fill(cell, look->accent);
+        lv_obj_t *key = label(cell, cells[i].key, look->meta, cells[i].on ? look->accentInk : look->muted);
+        lv_obj_align(key, LV_ALIGN_TOP_MID, 0, 2);
+        lv_obj_t *action = label(cell, cells[i].action, look->meta, cells[i].on ? look->accentInk : look->text);
+        lv_obj_align(action, LV_ALIGN_BOTTOM_MID, 0, -2);
+    }
+}
+
+void renderPlayer()
+{
+    constexpr int32_t LIST_W = 150, PANE_H = CONTENT_H - STRIP_H, ROW_H = 28;
+    constexpr size_t ROWS = 6;
+    lv_obj_t *list = box(content, LIST_W, PANE_H);
+    fill(list, look->bg);
+    border(list, look->line, LV_BORDER_SIDE_RIGHT);
+    size_t first = trackSel >= ROWS ? trackSel - ROWS + 1 : 0;
+    for (size_t i = first; i < tracks.size() && i < first + ROWS; i++) {
+        const bool current = player.track >= 0 && (size_t)player.track == i;
+        lv_obj_t *r = row(list, LIST_W - 1, ROW_H, i == trackSel);
+        lv_obj_set_pos(r, 0, (int32_t)(i - first) * ROW_H + 2);
+        lv_obj_t *name = label(r, tracks[i].c_str(), current ? look->bold : look->body, current ? look->accent : look->text);
+        oneLine(name, LIST_W - 20);
+        lv_obj_align(name, LV_ALIGN_LEFT_MID, 10, 0);
+    }
+
+    lv_obj_t *pane = box(content, CONTENT_W - LIST_W, PANE_H);
+    lv_obj_set_pos(pane, LIST_W, 0);
+    fill(pane, look->bg);
+    if (tracks.empty()) {
+        lv_obj_t *none = label(pane, "No music found on the SD card.\nAdd MP3, FLAC, WAV, Opus or AAC files, then press P.",
+                               look->body, look->muted);
+        lv_obj_set_width(none, CONTENT_W - LIST_W - 28);
+        lv_obj_set_pos(none, 14, 12);
+        return;
+    }
+    const bool loaded = player.track >= 0 && (size_t)player.track < tracks.size();
+    lv_obj_t *title = label(pane, loaded ? tracks[player.track].c_str() : "Nothing playing", look->title, look->bright);
+    oneLine(title, CONTENT_W - LIST_W - 28);
+    lv_obj_set_pos(title, 14, 12);
+
+    char buf[48];
+    snprintf(buf, sizeof(buf), "%s%svol %u%%", loaded ? player.format : "", loaded ? "  " : "", player.volume);
+    lv_obj_t *meta = label(pane, buf, look->meta, look->muted);
+    lv_obj_set_pos(meta, 14, 40);
+    lv_obj_t *state = label(pane, loaded ? (player.playing ? "Playing" : "Paused") : "Wheel picks a track, press plays",
+                            look->body, loaded && player.playing ? look->accent : look->muted);
+    lv_obj_set_pos(state, 14, 58);
+
+    lv_obj_t *track = box(pane, CONTENT_W - LIST_W - 28, 4);
+    lv_obj_set_style_radius(track, 2, 0);
+    fill(track, look->line);
+    lv_obj_align(track, LV_ALIGN_BOTTOM_LEFT, 14, -30);
+    if (loaded && player.progress) {
+        lv_obj_t *done = box(track, (CONTENT_W - LIST_W - 28) * LV_MIN(player.progress, 100) / 100, 4);
+        lv_obj_set_style_radius(done, 2, 0);
+        fill(done, look->accent);
+    }
+    snprintf(buf, sizeof(buf), "%u:%02u", (unsigned)(player.elapsedSec / 60), (unsigned)(player.elapsedSec % 60));
+    lv_obj_t *elapsed = label(pane, loaded ? buf : "", look->meta, look->muted);
+    lv_obj_align(elapsed, LV_ALIGN_BOTTOM_LEFT, 14, -10);
+}
+
 void renderContent()
 {
     lv_obj_clean(content);
     lv_obj_set_style_bg_opa(content, LV_OPA_TRANSP, 0);
+    if (keyStrip)
+        lv_obj_delete(keyStrip);
+    keyStrip = nullptr;
     switch (screen) {
     case Screen::Home:
         renderHome();
         break;
     case Screen::Chat:
         renderChat();
+        break;
+    case Screen::Player:
+        renderPlayer();
+        renderKeyStrip();
         break;
     case Screen::Nodes:
         renderNodes();
@@ -570,6 +683,7 @@ void build()
     fill(root, look->bg);
 
     rainObj = nullptr;
+    keyStrip = nullptr;
     if (cfg.theme == Theme::Matrix && cfg.rain) {
         rainObj = rain::create(root);
         lv_obj_set_pos(rainObj, RAIL_W, STATUS_H);
@@ -603,12 +717,13 @@ void refresh()
 
 void stepScreen(int dir)
 {
-    static const Screen order[] = {Screen::Home, Screen::Chat, Screen::Nodes, Screen::Settings};
+    static const Screen order[] = {Screen::Home, Screen::Chat, Screen::Player, Screen::Nodes, Screen::Settings};
+    constexpr int COUNT = 5;
     int i = 0;
     while (order[i] != screen)
         i++;
     do {
-        i = (i + dir + 4) % 4;
+        i = (i + dir + COUNT) % COUNT;
     } while (!visible(order[i]));
     screen = order[i];
 }
@@ -652,6 +767,9 @@ void changeSetting()
         cfg.showChat = !cfg.showChat;
         break;
     case 4:
+        cfg.showPlayer = !cfg.showPlayer;
+        break;
+    case 5:
         cfg.showNodes = !cfg.showNodes;
         break;
     }
@@ -695,12 +813,18 @@ void keyInContent(Key key, char c)
     const int dir = key == Key::Next ? 1 : key == Key::Prev ? -1 : 0;
     switch (screen) {
     case Screen::Home:
-        if (dir)
-            step(homeSel, homeCards(), dir);
-        else if (key == Key::Press && homeCards()) {
-            screen = (homeSel == 0 && cfg.showChat) ? Screen::Chat : Screen::Nodes;
+        if (dir) {
+            step(homeSel, homeCards().size(), dir);
+        } else if (key == Key::Press && homeSel < homeCards().size()) {
+            screen = homeCards()[homeSel];
             chatMode = ChatMode::List;
         }
+        break;
+    case Screen::Player:
+        if (dir)
+            step(trackSel, tracks.size(), dir);
+        else if (key == Key::Press && trackSel < tracks.size())
+            host->player(PlayerCmd::Play, (int)trackSel);
         break;
     case Screen::Chat:
         if (dir) {
@@ -730,6 +854,48 @@ void keyInContent(Key key, char c)
 
 } // namespace
 
+namespace
+{
+// The top keyboard row drives playback whenever the Player screen is showing.
+bool mediaKey(char c)
+{
+    switch (c | 0x20) {
+    case 'q':
+        host->player(PlayerCmd::Prev, 0);
+        return true;
+    case 'w':
+        host->player(PlayerCmd::Toggle, 0);
+        return true;
+    case 'e':
+        host->player(PlayerCmd::Next, 0);
+        return true;
+    case 'r':
+        host->player(PlayerCmd::Seek, -10);
+        return true;
+    case 't':
+        host->player(PlayerCmd::Seek, 10);
+        return true;
+    case 'y':
+        host->player(PlayerCmd::Shuffle, 0);
+        return true;
+    case 'u':
+        host->player(PlayerCmd::Repeat, 0);
+        return true;
+    case 'i':
+        host->player(PlayerCmd::Volume, -5);
+        return true;
+    case 'o':
+        host->player(PlayerCmd::Volume, 5);
+        return true;
+    case 'p':
+        host->player(PlayerCmd::Rescan, 0);
+        return true;
+    default:
+        return false;
+    }
+}
+} // namespace
+
 void init(Host *h, const Settings &s)
 {
     host = h;
@@ -740,6 +906,8 @@ void init(Host *h, const Settings &s)
 void onKey(Key key, char c)
 {
     if (!content)
+        return;
+    if (screen == Screen::Player && key == Key::Char && mediaKey(c))
         return;
     if (focus == Focus::Rail) {
         if (key == Key::Next || key == Key::Prev) {
@@ -801,6 +969,23 @@ void onChannels(const Channel *channels, size_t count)
         c.title = channels[i].name;
     }
     if (content && screen == Screen::Chat)
+        renderContent();
+}
+
+void onTracks(const char *const *names, size_t count)
+{
+    tracks.assign(names, names + count);
+    if (trackSel >= tracks.size())
+        trackSel = tracks.empty() ? 0 : tracks.size() - 1;
+    if (content && (screen == Screen::Player || screen == Screen::Home))
+        renderContent();
+}
+
+void onPlayerState(const PlayerState &state)
+{
+    const bool changed = memcmp(&state, &player, sizeof(player)) != 0;
+    player = state;
+    if (content && changed && (screen == Screen::Player || screen == Screen::Home))
         renderContent();
 }
 
