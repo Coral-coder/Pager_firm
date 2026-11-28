@@ -805,6 +805,10 @@ NodeDB::NodeDB()
         config.device.rebroadcast_mode = meshtastic_Config_DeviceConfig_RebroadcastMode_LOCAL_ONLY;
     }
 
+#if HAS_PAGER_UI
+    // This build has one interface, and it runs in the display mode the firmware reserves for an external UI.
+    config.display.displaymode = meshtastic_Config_DisplayConfig_DisplayMode_COLOR;
+#endif
 #if !HAS_TFT
     if (config.display.displaymode == meshtastic_Config_DisplayConfig_DisplayMode_COLOR) {
         // On a device without MUI, this display mode makes no sense, and will break logic.
