@@ -379,7 +379,7 @@ class PagerUiSync : public concurrency::OSThread
             p->channel = out->channel;
             p->want_ack = true;
             p->decoded.portnum = meshtastic_PortNum_TEXT_MESSAGE_APP;
-            p->decoded.payload.size = strnlen(out->text, sizeof(p->decoded.payload.bytes));
+            p->decoded.payload.size = strnlen(out->text, sizeof(out->text));
             memcpy(p->decoded.payload.bytes, out->text, p->decoded.payload.size);
             service->sendToMesh(p, RX_SRC_LOCAL, true);
             delete out;
