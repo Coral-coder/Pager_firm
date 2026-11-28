@@ -4,8 +4,6 @@
 
 #include "PagerPlayer.h"
 
-#include "AudioBoard.h"
-#include "AudioThread.h"
 #include "SPILock.h"
 #include "Throttle.h"
 #include "concurrency/LockGuard.h"
@@ -21,7 +19,8 @@
 #include <SD.h>
 #include <algorithm>
 
-extern AudioBoard board;
+// Defined beside the codec in the variant: AudioBoard.h cannot share a translation unit with main.h.
+void pagerSetVolume(uint8_t percent);
 
 namespace pagerplayer
 {
@@ -387,7 +386,7 @@ void serviceMainThread()
     }
     if (appliedVolume != wantVolume) {
         appliedVolume = wantVolume;
-        board.setVolume(appliedVolume);
+        pagerSetVolume(appliedVolume);
     }
 }
 
