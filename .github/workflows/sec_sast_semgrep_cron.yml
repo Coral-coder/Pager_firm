@@ -2,9 +2,8 @@
 name: Semgrep Full Scan
 
 on:
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
   workflow_dispatch:
-  schedule:
-    - cron: 0 1 * * 6
 
 permissions:
   actions: read

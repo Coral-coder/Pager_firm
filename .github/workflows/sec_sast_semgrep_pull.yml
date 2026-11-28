@@ -1,6 +1,8 @@
 ---
 name: Semgrep Differential Scan
-on: pull_request
+on:
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
+  workflow_dispatch:
 
 concurrency:
   group: semgrep-diff-${{ github.event.pull_request.number || github.run_id }}

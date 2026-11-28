@@ -1,7 +1,6 @@
 name: Nightly
 on:
-  schedule:
-    - cron: 0 8 * * 1-5
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
   workflow_dispatch: {}
 
 permissions: read-all

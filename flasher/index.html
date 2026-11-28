@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;</title>
+    <script type="module" src="esp-web-tools/install-button.js"></script>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #050505;
+        --ink: #b9b9b0;
+        --dim: #8a8a80;
+        --rule: #26261f;
+        --stamp: #e0503f;
+        --go: #d8d2a8;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          13px/1.7 ui-monospace,
+          "SF Mono",
+          Menlo,
+          Consolas,
+          "Liberation Mono",
+          monospace;
+        letter-spacing: 0.04em;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          transparent 0 2px,
+          rgba(255, 255, 255, 0.018) 2px 3px
+        );
+      }
+      .band {
+        text-align: center;
+        padding: 6px 16px;
+        color: var(--stamp);
+        border-bottom: 1px solid var(--rule);
+        letter-spacing: 0.3em;
+        font-size: 11px;
+      }
+      .band.foot {
+        border-top: 1px solid var(--rule);
+        border-bottom: 0;
+      }
+      .wrap {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
+      }
+      main {
+        flex: 1;
+        width: 100%;
+        max-width: 640px;
+        margin: 0 auto;
+        padding: 9vh 16px 48px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        color: var(--dim);
+        font-size: 11px;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 10px;
+      }
+      h1 {
+        margin: 34px 0 6px;
+        font-size: 15px;
+        font-weight: 400;
+        letter-spacing: 0.34em;
+        color: #e4e1d2;
+      }
+      dl {
+        margin: 26px 0;
+        display: grid;
+        grid-template-columns: 9em 1fr;
+        row-gap: 2px;
+      }
+      dt {
+        color: var(--dim);
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .x {
+        background: #8a8a80;
+        color: transparent;
+        user-select: none;
+      }
+      p {
+        margin: 0 0 12px;
+        max-width: 60ch;
+      }
+      .stamp {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 10px;
+        border: 2px solid var(--stamp);
+        color: var(--stamp);
+        letter-spacing: 0.3em;
+        font-size: 12px;
+        transform: rotate(-3deg);
+      }
+      .act {
+        margin: 34px 0 22px;
+      }
+      button {
+        font: inherit;
+        letter-spacing: 0.3em;
+        padding: 14px 22px;
+        background: transparent;
+        color: var(--go);
+        border: 1px solid var(--go);
+        cursor: pointer;
+      }
+      button:hover,
+      button:focus-visible {
+        background: var(--go);
+        color: var(--bg);
+        outline: none;
+      }
+      .fine {
+        color: var(--dim);
+        font-size: 11px;
+      }
+      .cur {
+        display: inline-block;
+        width: 0.6em;
+        height: 1em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        animation: blink 1.1s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .cur {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="band">
+        CONTROLLED ACCESS &middot; UNACKNOWLEDGED &middot; DO NOT INDEX
+      </div>
+      <main>
+        <div class="head">
+          <span>DOC <span id="doc">&mdash;</span></span>
+          <span>COPY 1 OF 1</span>
+          <span>PAGE 1 OF 1</span>
+        </div>
+
+        <h1>FIELD UNIT PROVISIONING</h1>
+        <span class="stamp">NO RECORD</span>
+
+        <dl>
+          <dt>PROGRAM</dt>
+          <dd><span class="x">GLASS HERON</span></dd>
+          <dt>ASSET</dt>
+          <dd>HANDHELD / SUB-GHZ / KEYED</dd>
+          <dt>PAYLOAD</dt>
+          <dd id="ver">&mdash;</dd>
+          <dt>ISSUED</dt>
+          <dd id="built">&mdash;</dd>
+          <dt>ORIGIN</dt>
+          <dd><span class="x">STATION NINE WEST</span></dd>
+          <dt>STATUS</dt>
+          <dd id="status">STANDING BY <span class="cur"></span></dd>
+        </dl>
+
+        <p>
+          You were not sent this address. If you were not briefed, close the
+          window.
+        </p>
+        <p>
+          Connect the unit by cable. The transfer overwrites what it carries.
+        </p>
+
+        <div class="act">
+          <esp-web-install-button id="install">
+            <button slot="activate">INITIATE TRANSFER</button>
+            <span slot="unsupported" class="fine"
+              >TERMINAL REFUSED. CHROMIUM DESKTOP ONLY.</span
+            >
+            <span slot="not-allowed" class="fine"
+              >TERMINAL REFUSED. SECURE TRANSPORT REQUIRED.</span
+            >
+          </esp-web-install-button>
+        </div>
+
+        <p class="fine">
+          LINK: USB-C DATA &middot; NO PORT OFFERED: HOLD BOOT ON INSERT
+          &middot; RETAIN SETTINGS: DECLINE ERASE
+        </p>
+        <p class="fine">THIS PAGE DOES NOT EXIST.</p>
+      </main>
+      <div class="band foot">
+        CONTROLLED ACCESS &middot; UNACKNOWLEDGED &middot; DO NOT INDEX
+      </div>
+    </div>
+
+    <script>
+      fetch("builds.json", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+        .then(({ commit, builds }) => {
+          const b = builds[0];
+          document
+            .getElementById("install")
+            .setAttribute("manifest", b.install);
+          document.getElementById("ver").textContent =
+            `REV ${b.version} / ${(b.bytes / 1048576).toFixed(1)} MB`;
+          document.getElementById("doc").textContent = commit
+            .slice(0, 12)
+            .toUpperCase();
+          if (b.build_epoch) {
+            const t = new Date(b.build_epoch * 1000).toISOString();
+            document.getElementById("built").textContent =
+              `${t.slice(0, 10)} ${t.slice(11, 16)}Z`;
+          }
+        })
+        .catch(() => {
+          document.getElementById("status").textContent =
+            "NO PAYLOAD ON STATION";
+        });
+    </script>
+  </body>
+</html>

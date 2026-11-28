@@ -1,8 +1,8 @@
 name: Check PR Labels
 
 on:
-  pull_request:
-    types: [opened, edited, labeled, unlabeled, synchronize, reopened]
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
+  workflow_dispatch:
 
 concurrency:
   group: pr-labels-${{ github.event.pull_request.number || github.run_id }}

@@ -1,0 +1,97 @@
+name: Web Flasher (Pages)
+
+on:
+  push:
+    branches:
+      - develop
+    paths-ignore:
+      - "**.md"
+      - test/**
+  pull_request:
+    branches:
+      - develop
+    paths-ignore:
+      - "**.md"
+      - test/**
+  workflow_dispatch:
+
+permissions: read-all
+
+concurrency:
+  group: pages-flasher-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Get version string
+        id: version
+        run: echo "long=$(./bin/buildinfo.py long)" >> "$GITHUB_OUTPUT"
+        env:
+          BUILD_LOCATION: local
+    outputs:
+      long: ${{ steps.version.outputs.long }}
+
+  build:
+    needs: version
+    strategy:
+      fail-fast: true
+      matrix:
+        # tlora-pager-tft is left out: device-ui has no generated 480x222 UI yet, so it cannot compile.
+        pio_env: [tlora-pager]
+    uses: ./.github/workflows/build_firmware.yml
+    with:
+      version: ${{ needs.version.outputs.long }}
+      platform: esp32s3
+      pio_env: ${{ matrix.pio_env }}
+
+  site:
+    needs: [version, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download firmware artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: firmware-esp32s3-tlora-pager-${{ needs.version.outputs.long }}
+          path: ./artifacts
+
+      # Served from the site itself, pinned by checksum, instead of loaded from a CDN at flash time.
+      - name: Fetch ESP Web Tools
+        env:
+          EWT_VERSION: 10.1.1
+          EWT_SHA256: a67997f41505a55edcf3ad888a0c4fd8fc77395b991f29daebfc8e3bbc646691
+        run: |
+          npm pack --silent "esp-web-tools@$EWT_VERSION"
+          echo "$EWT_SHA256  esp-web-tools-$EWT_VERSION.tgz" | sha256sum -c -
+          tar xzf "esp-web-tools-$EWT_VERSION.tgz"
+
+      - name: Assemble site
+        run: >-
+          ./bin/gen-flasher-site.py --page flasher/index.html --ewt package/dist/web
+          --out site --commit "$GITHUB_SHA" ./artifacts
+
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  # Pull requests stop at the assembled site: they compile-check both targets without publishing.
+  deploy:
+    needs: site
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/configure-pages@v5
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

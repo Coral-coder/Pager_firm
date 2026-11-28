@@ -1,7 +1,6 @@
 name: process stale Issues and PR's
 on:
-  schedule:
-    - cron: 0 6 * * *
+  # Pager-only fork: automatic triggers removed, pages_flasher.yml is the CI. Run by hand if needed.
   workflow_dispatch: {}
 
 permissions:
