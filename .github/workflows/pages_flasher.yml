@@ -39,7 +39,8 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        pio_env: [tlora-pager-tft, tlora-pager]
+        # tlora-pager-tft is left out: device-ui has no generated 480x222 UI yet, so it cannot compile.
+        pio_env: [tlora-pager]
     uses: ./.github/workflows/build_firmware.yml
     with:
       version: ${{ needs.version.outputs.long }}
