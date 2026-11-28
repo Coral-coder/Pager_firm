@@ -4,254 +4,248 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark" />
-    <title>T-LoRa Pager flasher</title>
+    <meta name="robots" content="noindex, nofollow, noarchive" />
+    <title>&#9608;&#9608;&#9608;&#9608;&#9608;&#9608;</title>
     <script type="module" src="esp-web-tools/install-button.js"></script>
     <style>
       :root {
         color-scheme: dark;
-        --bg: #0b0d10;
-        --panel: #14181d;
-        --line: #252b33;
-        --text: #e7ebf0;
-        --muted: #8b96a5;
-        --accent: #67ea94;
-        --accent-ink: #06210f;
-        --warn: #f0b35a;
+        --bg: #050505;
+        --ink: #b9b9b0;
+        --dim: #8a8a80;
+        --rule: #26261f;
+        --stamp: #e0503f;
+        --go: #d8d2a8;
       }
       * {
         box-sizing: border-box;
       }
+      html,
+      body {
+        height: 100%;
+      }
       body {
         margin: 0;
         background: var(--bg);
-        color: var(--text);
+        color: var(--ink);
         font:
-          16px/1.55 system-ui,
-          -apple-system,
-          "Segoe UI",
-          Roboto,
-          sans-serif;
+          13px/1.7 ui-monospace,
+          "SF Mono",
+          Menlo,
+          Consolas,
+          "Liberation Mono",
+          monospace;
+        letter-spacing: 0.04em;
+      }
+      body::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          to bottom,
+          transparent 0 2px,
+          rgba(255, 255, 255, 0.018) 2px 3px
+        );
+      }
+      .band {
+        text-align: center;
+        padding: 6px 16px;
+        color: var(--stamp);
+        border-bottom: 1px solid var(--rule);
+        letter-spacing: 0.3em;
+        font-size: 11px;
+      }
+      .band.foot {
+        border-top: 1px solid var(--rule);
+        border-bottom: 0;
+      }
+      .wrap {
+        min-height: 100%;
+        display: flex;
+        flex-direction: column;
       }
       main {
-        max-width: 720px;
+        flex: 1;
+        width: 100%;
+        max-width: 640px;
         margin: 0 auto;
-        padding: 56px 16px 80px;
+        padding: 9vh 16px 48px;
+      }
+      .head {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+        color: var(--dim);
+        font-size: 11px;
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 10px;
       }
       h1 {
-        margin: 0 0 4px;
-        font-size: 30px;
-        letter-spacing: -0.02em;
+        margin: 34px 0 6px;
+        font-size: 15px;
+        font-weight: 400;
+        letter-spacing: 0.34em;
+        color: #e4e1d2;
       }
-      h2 {
-        margin: 40px 0 12px;
-        font-size: 13px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--muted);
+      dl {
+        margin: 26px 0;
+        display: grid;
+        grid-template-columns: 9em 1fr;
+        row-gap: 2px;
+      }
+      dt {
+        color: var(--dim);
+      }
+      dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .x {
+        background: #8a8a80;
+        color: transparent;
+        user-select: none;
       }
       p {
         margin: 0 0 12px;
+        max-width: 60ch;
       }
-      a {
-        color: var(--accent);
+      .stamp {
+        display: inline-block;
+        margin-top: 4px;
+        padding: 2px 10px;
+        border: 2px solid var(--stamp);
+        color: var(--stamp);
+        letter-spacing: 0.3em;
+        font-size: 12px;
+        transform: rotate(-3deg);
       }
-      code {
-        font:
-          13px ui-monospace,
-          SFMono-Regular,
-          Menlo,
-          Consolas,
-          monospace;
-      }
-      .meta {
-        color: var(--muted);
-        font:
-          13px ui-monospace,
-          SFMono-Regular,
-          Menlo,
-          Consolas,
-          monospace;
-      }
-      .choices {
-        display: grid;
-        gap: 12px;
-        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      }
-      .choice {
-        display: block;
-        padding: 16px;
-        background: var(--panel);
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        cursor: pointer;
-      }
-      .choice:has(input:checked) {
-        border-color: var(--accent);
-        box-shadow: 0 0 0 1px var(--accent);
-      }
-      .choice:has(input:focus-visible) {
-        outline: 2px solid var(--accent);
-        outline-offset: 2px;
-      }
-      .choice input {
-        position: absolute;
-        opacity: 0;
-      }
-      .choice strong {
-        display: block;
-      }
-      .choice span {
-        color: var(--muted);
-        font-size: 14px;
-      }
-      .actions {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 12px;
+      .act {
+        margin: 34px 0 22px;
       }
       button {
         font: inherit;
-        font-weight: 600;
-        padding: 12px 20px;
-        border-radius: 10px;
-        border: 1px solid var(--line);
-        background: var(--panel);
-        color: var(--text);
+        letter-spacing: 0.3em;
+        padding: 14px 22px;
+        background: transparent;
+        color: var(--go);
+        border: 1px solid var(--go);
         cursor: pointer;
       }
-      button.primary {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--accent-ink);
+      button:hover,
+      button:focus-visible {
+        background: var(--go);
+        color: var(--bg);
+        outline: none;
       }
-      button:hover {
-        filter: brightness(1.1);
+      .fine {
+        color: var(--dim);
+        font-size: 11px;
       }
-      ol {
-        margin: 0;
-        padding-left: 20px;
+      .cur {
+        display: inline-block;
+        width: 0.6em;
+        height: 1em;
+        background: var(--ink);
+        vertical-align: -0.15em;
+        animation: blink 1.1s steps(1) infinite;
       }
-      li {
-        margin-bottom: 6px;
+      @keyframes blink {
+        50% {
+          opacity: 0;
+        }
       }
-      .note {
-        padding: 12px 16px;
-        border-left: 3px solid var(--warn);
-        background: var(--panel);
-        border-radius: 0 10px 10px 0;
-        font-size: 14px;
-      }
-      esp-web-install-button {
-        --esp-tools-button-color: var(--accent);
-        --esp-tools-button-text-color: var(--accent-ink);
+      @media (prefers-reduced-motion: reduce) {
+        .cur {
+          animation: none;
+        }
       }
     </style>
   </head>
   <body>
-    <main>
-      <h1>T-LoRa Pager flasher</h1>
-      <p class="meta" id="meta">Loading builds…</p>
-
-      <h2>1 · Interface</h2>
-      <div class="choices" id="choices"></div>
-
-      <h2>2 · Flash over USB</h2>
-      <div class="actions">
-        <esp-web-install-button id="install">
-          <button slot="activate" class="primary">Install</button>
-          <span slot="unsupported" class="note"
-            >This browser has no Web Serial. Use Chrome or Edge on a
-            computer.</span
-          >
-          <span slot="not-allowed" class="note">Web Serial needs HTTPS.</span>
-        </esp-web-install-button>
-        <esp-web-install-button id="update">
-          <button slot="activate">Update, keep settings</button>
-          <span slot="unsupported"></span>
-          <span slot="not-allowed"></span>
-        </esp-web-install-button>
+    <div class="wrap">
+      <div class="band">
+        CONTROLLED ACCESS &middot; UNACKNOWLEDGED &middot; DO NOT INDEX
       </div>
-      <p></p>
-      <ol>
-        <li>
-          Plug the pager in with a USB-C data cable and pick its serial port.
-        </li>
-        <li>
-          <strong>Install</strong> writes everything. Tick "Erase device" for a
-          clean start.
-        </li>
-        <li>
-          <strong>Update</strong> writes only the app. Leave "Erase device"
-          unticked to keep settings and messages.
-        </li>
-      </ol>
-      <p></p>
-      <p class="note">
-        No port, or the connection fails? Hold BOOT while plugging in the cable,
-        then try again.
-      </p>
+      <main>
+        <div class="head">
+          <span>DOC <span id="doc">&mdash;</span></span>
+          <span>COPY 1 OF 1</span>
+          <span>PAGE 1 OF 1</span>
+        </div>
 
-      <h2>3 · Or update over the air</h2>
-      <p>
-        Download <a id="ota" href="#">the update image</a> and load it from the
-        firmware update screen of the Meshtastic app, over Bluetooth or Wi-Fi.
-      </p>
-    </main>
+        <h1>FIELD UNIT PROVISIONING</h1>
+        <span class="stamp">NO RECORD</span>
+
+        <dl>
+          <dt>PROGRAM</dt>
+          <dd><span class="x">GLASS HERON</span></dd>
+          <dt>ASSET</dt>
+          <dd>HANDHELD / SUB-GHZ / KEYED</dd>
+          <dt>PAYLOAD</dt>
+          <dd id="ver">&mdash;</dd>
+          <dt>ISSUED</dt>
+          <dd id="built">&mdash;</dd>
+          <dt>ORIGIN</dt>
+          <dd><span class="x">STATION NINE WEST</span></dd>
+          <dt>STATUS</dt>
+          <dd id="status">STANDING BY <span class="cur"></span></dd>
+        </dl>
+
+        <p>
+          You were not sent this address. If you were not briefed, close the
+          window.
+        </p>
+        <p>
+          Connect the unit by cable. The transfer overwrites what it carries.
+        </p>
+
+        <div class="act">
+          <esp-web-install-button id="install">
+            <button slot="activate">INITIATE TRANSFER</button>
+            <span slot="unsupported" class="fine"
+              >TERMINAL REFUSED. CHROMIUM DESKTOP ONLY.</span
+            >
+            <span slot="not-allowed" class="fine"
+              >TERMINAL REFUSED. SECURE TRANSPORT REQUIRED.</span
+            >
+          </esp-web-install-button>
+        </div>
+
+        <p class="fine">
+          LINK: USB-C DATA &middot; NO PORT OFFERED: HOLD BOOT ON INSERT
+          &middot; RETAIN SETTINGS: DECLINE ERASE
+        </p>
+        <p class="fine">THIS PAGE DOES NOT EXIST.</p>
+      </main>
+      <div class="band foot">
+        CONTROLLED ACCESS &middot; UNACKNOWLEDGED &middot; DO NOT INDEX
+      </div>
+    </div>
 
     <script>
-      const label = (b) =>
-        b.has_mui
-          ? ["Full GUI", "LVGL interface with chat, map and settings"]
-          : ["Classic UI", "Lightweight screens, smaller image"];
-
-      function select(build) {
-        document
-          .getElementById("install")
-          .setAttribute("manifest", build.install);
-        document
-          .getElementById("update")
-          .setAttribute("manifest", build.update);
-        const ota = document.getElementById("ota");
-        ota.href = build.ota_file;
-        ota.textContent = build.ota_file.split("/").pop();
-      }
-
       fetch("builds.json", { cache: "no-store" })
         .then((r) => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
         .then(({ commit, builds }) => {
-          const built = builds[0].build_epoch
-            ? new Date(builds[0].build_epoch * 1000).toISOString().slice(0, 10)
-            : "";
-          document.getElementById("meta").textContent = [
-            builds[0].version,
-            commit.slice(0, 7),
-            built,
-          ]
-            .filter(Boolean)
-            .join(" · ");
-          const box = document.getElementById("choices");
-          builds.forEach((b, i) => {
-            const [title, blurb] = label(b);
-            const el = document.createElement("label");
-            el.className = "choice";
-            const input = document.createElement("input");
-            input.type = "radio";
-            input.name = "build";
-            input.checked = i === 0;
-            input.addEventListener("change", () => select(b));
-            const strong = document.createElement("strong");
-            strong.textContent = title;
-            const span = document.createElement("span");
-            span.textContent = `${blurb} · ${(b.bytes / 1048576).toFixed(1)} MB`;
-            el.append(input, strong, span);
-            box.append(el);
-          });
-          select(builds[0]);
+          const b = builds[0];
+          document
+            .getElementById("install")
+            .setAttribute("manifest", b.install);
+          document.getElementById("ver").textContent =
+            `REV ${b.version} / ${(b.bytes / 1048576).toFixed(1)} MB`;
+          document.getElementById("doc").textContent = commit
+            .slice(0, 12)
+            .toUpperCase();
+          if (b.build_epoch) {
+            const t = new Date(b.build_epoch * 1000).toISOString();
+            document.getElementById("built").textContent =
+              `${t.slice(0, 10)} ${t.slice(11, 16)}Z`;
+          }
         })
         .catch(() => {
-          document.getElementById("meta").textContent =
-            "No builds published yet.";
+          document.getElementById("status").textContent =
+            "NO PAYLOAD ON STATION";
         });
     </script>
   </body>
