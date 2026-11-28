@@ -25,4 +25,9 @@ void lateInitVariant()
     board.begin(cfg);
     board.setVolume(75); // 75% volume
 }
+
+void pagerSetVolume(uint8_t percent)
+{
+    board.setVolume(percent);
+}
 #endif

@@ -9,6 +9,7 @@
 #include "DisplayFormatters.h"
 #include "MeshService.h"
 #include "NodeDB.h"
+#include "PagerPlayer.h"
 #include "PagerUi.h"
 #include "PowerStatus.h"
 #include "Router.h"
@@ -24,6 +25,7 @@
 #include "sleep.h"
 
 #include <algorithm>
+#include <string>
 #include <vector>
 
 namespace
@@ -94,7 +96,7 @@ class PagerPanel : public lgfx::LGFX_Device
 };
 
 struct UiEvent {
-    enum Type : uint8_t { KeyPress, StatusUpdate, Text, Nodes, Channels } type;
+    enum Type : uint8_t { KeyPress, StatusUpdate, Text, Nodes, Channels, Tracks, Player } type;
     pagerui::Key key;
     char c;
     void *payload; // heap object owned by the receiver; type depends on `type`
@@ -154,11 +156,14 @@ class BridgeHost : public pagerui::Host
         prefs.putBool("rain", s.rain);
         prefs.putBool("chat", s.showChat);
         prefs.putBool("nodes", s.showNodes);
+        prefs.putBool("player", s.showPlayer);
         prefs.putUChar("bright", s.brightness);
         prefs.end();
     }
 
     void setBrightness(uint8_t percent) override { tft->setBrightness(backlightFor(percent)); }
+
+    void player(pagerui::PlayerCmd cmd, int arg) override { pagerplayer::command(cmd, arg); }
 };
 
 BridgeHost host;
@@ -172,6 +177,7 @@ pagerui::Settings loadSettings()
     s.rain = prefs.getBool("rain", s.rain);
     s.showChat = prefs.getBool("chat", s.showChat);
     s.showNodes = prefs.getBool("nodes", s.showNodes);
+    s.showPlayer = prefs.getBool("player", s.showPlayer);
     s.brightness = constrain(prefs.getUChar("bright", s.brightness), 20, 100);
     prefs.end();
     return s;
@@ -194,6 +200,12 @@ void post(UiEvent::Type type, void *payload, pagerui::Key key = pagerui::Key::Ne
         break;
     case UiEvent::Channels:
         delete static_cast<std::vector<pagerui::Channel> *>(payload);
+        break;
+    case UiEvent::Tracks:
+        delete static_cast<std::vector<std::string> *>(payload);
+        break;
+    case UiEvent::Player:
+        delete static_cast<pagerui::PlayerState *>(payload);
         break;
     case UiEvent::KeyPress:
         break;
@@ -254,6 +266,21 @@ void handle(const UiEvent &e)
         delete channelList;
         break;
     }
+    case UiEvent::Tracks: {
+        auto *names = static_cast<std::vector<std::string> *>(e.payload);
+        std::vector<const char *> pointers;
+        for (const auto &name : *names)
+            pointers.push_back(name.c_str());
+        pagerui::onTracks(pointers.data(), pointers.size());
+        delete names;
+        break;
+    }
+    case UiEvent::Player: {
+        auto *state = static_cast<pagerui::PlayerState *>(e.payload);
+        pagerui::onPlayerState(*state);
+        delete state;
+        break;
+    }
     }
 }
 
@@ -284,6 +311,7 @@ class PagerUiSync : public concurrency::OSThread
     int32_t runOnce() override
     {
         attach();
+        pagerplayer::serviceMainThread();
         sendQueued();
         if (Throttle::hasElapsed(lastStatusMs, STATUS_INTERVAL_MS) || !lastStatusMs) {
             lastStatusMs = millis();
@@ -499,6 +527,13 @@ void tftSetup(void)
     const pagerui::Settings settings = loadSettings();
     pagerui::init(&host, settings);
     tft->setBrightness(backlightFor(settings.brightness));
+
+    pagerplayer::begin([](const pagerui::PlayerState &state) { post(UiEvent::Player, new pagerui::PlayerState(state)); },
+                       [](std::vector<std::string> *names) { post(UiEvent::Tracks, names); },
+                       []() {
+                           syncThread->setIntervalFromNow(0);
+                           concurrency::mainDelay.interrupt();
+                       });
 
     static SleepHook sleepHook;
     sleepHook.sleepObserver.observe(&notifyLightSleep);

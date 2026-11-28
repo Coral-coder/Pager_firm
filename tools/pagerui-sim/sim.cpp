@@ -56,12 +56,24 @@ struct SimHost : Host {
     }
     void saveSettings(const Settings &s) override { saved = s; }
     void setBrightness(uint8_t) override {}
+    void player(PlayerCmd cmd, int arg) override
+    {
+        char buf[32];
+        snprintf(buf, sizeof(buf), "player:%d:%d", (int)cmd, arg);
+        sent.push_back(buf);
+    }
 };
 
 static void type(const char *s)
 {
     for (; *s; s++)
         onKey(Key::Char, *s);
+}
+
+static void keys(Key key, int count)
+{
+    while (count--)
+        onKey(key);
 }
 
 static TextMessage msg(uint32_t peer, uint8_t channel, const char *sender, const char *text)
@@ -123,8 +135,8 @@ int main(int argc, char **argv)
     printf("sent: %s\n", host.sent.empty() ? "(none)" : host.sent[0].c_str());
 
     onKey(Key::Cancel);
-    onKey(Key::Cancel); // back to the rail
-    onKey(Key::Next);   // Nodes
+    onKey(Key::Cancel); // back to the rail, on Chat
+    keys(Key::Next, 2); // Nodes
     onKey(Key::Press);
     onKey(Key::Next);
     snap("06-nodes");
@@ -137,30 +149,55 @@ int main(int argc, char **argv)
     snap("08-settings-matrix");
     printf("saved theme=%d rain=%d\n", (int)host.saved.theme, (int)host.saved.rain);
     onKey(Key::Cancel);
-    onKey(Key::Prev);
-    onKey(Key::Prev);
-    onKey(Key::Prev); // Home
+    keys(Key::Prev, 4); // Home
     run(1500);
     snap("09-home-matrix");
-    onKey(Key::Next);
+    onKey(Key::Next); // Chat
     onKey(Key::Press);
-    onKey(Key::Next);
-    onKey(Key::Next);
+    keys(Key::Next, 2);
     onKey(Key::Press);
     run(1500);
     snap("10-chat-matrix");
     onKey(Key::Cancel);
     onKey(Key::Cancel);
-    onKey(Key::Next);
-    onKey(Key::Next);
+    keys(Key::Next, 3); // Settings
     onKey(Key::Press);
-    onKey(Key::Next);
-    onKey(Key::Next);
-    onKey(Key::Next);
+    keys(Key::Next, 3);
     onKey(Key::Press); // hide Chat
     onKey(Key::Cancel);
-    onKey(Key::Prev);
-    onKey(Key::Prev);
+    keys(Key::Prev, 3); // Home
     snap("11-chat-hidden");
+
+    // Player: back to Stealth with every feature shown.
+    init(&host, Settings());
+    onChannels(ch, 2);
+    onNodes(rows, 3);
+    onKey(Key::Next);
+    onKey(Key::Next); // Player
+    snap("12-player-empty");
+    const char *names[] = {"01 Opening.flac",   "02 Night Drive.flac", "03 A Very Long Track Name That Needs Dots.mp3",
+                           "04 Static.opus",    "05 Low Tide.wav",     "06 Relay.mp3",
+                           "07 Last Light.flac"};
+    onTracks(names, 7);
+    onKey(Key::Press);
+    onKey(Key::Next);
+    onKey(Key::Press); // play track 2
+    printf("player: %s\n", host.sent.back().c_str());
+    PlayerState ps;
+    ps.track = 1;
+    ps.playing = true;
+    ps.progress = 29;
+    ps.elapsedSec = 72;
+    ps.shuffle = true;
+    snprintf(ps.format, sizeof(ps.format), "FLAC");
+    onPlayerState(ps);
+    snap("13-player-playing");
+    onKey(Key::Char, 'w');
+    onKey(Key::Char, 'O');
+    printf("player: %s / %s\n", host.sent[host.sent.size() - 2].c_str(), host.sent.back().c_str());
+    onKey(Key::Cancel);
+    onKey(Key::Prev);
+    onKey(Key::Prev); // Home
+    snap("14-home-player");
     return 0;
 }
