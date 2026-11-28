@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Assemble the GitHub Pages web flasher from build_firmware.yml release artifacts.
 
-usage: gen-flasher-site.py --page flasher/index.html --out site <artifact-dir>...
+usage: gen-flasher-site.py --page flasher/index.html --ewt <esp-web-tools dist/web> --out site <artifact-dir>...
 
 Each artifact dir holds one target's firmware-*.mt.json plus the binaries it names.
 Writes an ESP Web Tools manifest pair per target (full install, app-only update)
@@ -94,6 +94,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--page", required=True, type=Path)
     ap.add_argument("--out", required=True, type=Path)
+    ap.add_argument("--ewt", required=True, type=Path)
     ap.add_argument("--commit", default="")
     ap.add_argument("artifacts", nargs="+", type=Path)
     args = ap.parse_args()
@@ -106,6 +107,9 @@ def main():
         json.dumps({"commit": args.commit, "builds": builds}, indent=2) + "\n"
     )
     shutil.copy2(args.page, args.out / "index.html")
+    if not (args.ewt / "install-button.js").is_file():
+        raise SystemExit(f"{args.ewt}: no install-button.js")
+    shutil.copytree(args.ewt, args.out / "esp-web-tools", dirs_exist_ok=True)
     (args.out / ".nojekyll").touch()
     print(f"wrote {len(builds)} target(s) to {args.out}", file=sys.stderr)
 

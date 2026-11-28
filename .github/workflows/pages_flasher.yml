@@ -58,8 +58,20 @@ jobs:
           pattern: firmware-esp32s3-tlora-pager*-${{ needs.version.outputs.long }}
           path: ./artifacts
 
+      # Served from the site itself, pinned by checksum, instead of loaded from a CDN at flash time.
+      - name: Fetch ESP Web Tools
+        env:
+          EWT_VERSION: 10.1.1
+          EWT_SHA256: a67997f41505a55edcf3ad888a0c4fd8fc77395b991f29daebfc8e3bbc646691
+        run: |
+          npm pack "esp-web-tools@$EWT_VERSION"
+          echo "$EWT_SHA256  esp-web-tools-$EWT_VERSION.tgz" | sha256sum -c -
+          tar xzf "esp-web-tools-$EWT_VERSION.tgz"
+
       - name: Assemble site
-        run: ./bin/gen-flasher-site.py --page flasher/index.html --out site --commit "$GITHUB_SHA" ./artifacts/*/
+        run: >-
+          ./bin/gen-flasher-site.py --page flasher/index.html --ewt package/dist/web
+          --out site --commit "$GITHUB_SHA" ./artifacts/*/
 
       - uses: actions/upload-pages-artifact@v4
         with:
