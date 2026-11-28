@@ -39,7 +39,6 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        # tlora-pager-tft is left out: device-ui has no generated 480x222 UI yet, so it cannot compile.
         # The flasher publishes the in-repo UI build. tlora-pager is the classic UI and
         # tlora-pager-tft cannot compile (device-ui has no generated 480x222 UI).
         pio_env: [tlora-pager-ui]
