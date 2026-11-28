@@ -1,4 +1,4 @@
-#if HAS_TFT
+#if HAS_TFT && !HAS_PAGER_UI
 
 #include "SPILock.h"
 #include "sleep.h"

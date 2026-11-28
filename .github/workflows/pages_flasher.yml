@@ -40,7 +40,8 @@ jobs:
       fail-fast: true
       matrix:
         # tlora-pager-tft is left out: device-ui has no generated 480x222 UI yet, so it cannot compile.
-        pio_env: [tlora-pager]
+        # The flasher publishes tlora-pager; tlora-pager-ui is built as a compile check.
+        pio_env: [tlora-pager, tlora-pager-ui]
     uses: ./.github/workflows/build_firmware.yml
     with:
       version: ${{ needs.version.outputs.long }}
